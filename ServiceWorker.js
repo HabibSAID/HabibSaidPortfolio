@@ -1,9 +1,9 @@
-const cacheName = "HS-HabibSaid-Portfolio-1";
+const cacheName = "room-3832df9b827b4c";
 const contentToCache = [
     "Build/Builds.loader.js",
-    "Build/Builds.framework.js",
-    "Build/Builds.data",
-    "Build/Builds.wasm",
+    "Build/Builds.framework.js.gz",
+    "Build/Builds.data.gz",
+    "Build/Builds.wasm.gz",
     "TemplateData/style.css"
 
 ];
@@ -19,8 +19,9 @@ self.addEventListener('install', function (e) {
 });
 
 self.addEventListener('fetch', function (e) {
+    if(e.request.method !== "GET" || e.request.headers.has("Range") || e.request.url.includes("/StreamingAssets/") || !contentToCache.some(path => new URL(path, self.registration.scope).href === e.request.url)) return;
     e.respondWith((async function () {
-      let response = await caches.match(e.request);
+      let response = await (await caches.open(cacheName)).match(e.request);
       console.log(`[Service Worker] Fetching resource: ${e.request.url}`);
       if (response) { return response; }
 

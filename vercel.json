@@ -1,11 +1,29 @@
 {
   "headers": [
     {
+      "source": "/",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, must-revalidate"
+        }
+      ]
+    },
+    {
       "source": "/index.html",
       "headers": [
         {
           "key": "Cache-Control",
-          "value": "no-store, max-age=0"
+          "value": "no-cache, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/ServiceWorker.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, must-revalidate"
         }
       ]
     },
@@ -14,13 +32,30 @@
       "headers": [
         {
           "key": "Cache-Control",
-          "value": "no-store, max-age=0"
+          "value": "no-cache, must-revalidate"
         }
       ]
     },
     {
-      "source": "/Build/(.*)\\.wasm",
+      "source": "/Build/Builds.data.gz",
       "headers": [
+        {
+          "key": "Content-Encoding",
+          "value": "gzip"
+        },
+        {
+          "key": "Content-Type",
+          "value": "application/octet-stream"
+        }
+      ]
+    },
+    {
+      "source": "/Build/Builds.wasm.gz",
+      "headers": [
+        {
+          "key": "Content-Encoding",
+          "value": "gzip"
+        },
         {
           "key": "Content-Type",
           "value": "application/wasm"
@@ -28,20 +63,15 @@
       ]
     },
     {
-      "source": "/Build/(.*)\\.js",
+      "source": "/Build/Builds.framework.js.gz",
       "headers": [
         {
-          "key": "Content-Type",
-          "value": "application/javascript; charset=utf-8"
-        }
-      ]
-    },
-    {
-      "source": "/Build/(.*)\\.data",
-      "headers": [
+          "key": "Content-Encoding",
+          "value": "gzip"
+        },
         {
           "key": "Content-Type",
-          "value": "application/octet-stream"
+          "value": "application/javascript"
         }
       ]
     }
