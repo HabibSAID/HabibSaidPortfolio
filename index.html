@@ -95,17 +95,81 @@
       canvas.style.background = "url('" + buildUrl + "/Builds.jpg') center / cover";
       loadingBar.style.display = "block";
 
+      // Keep CSS in charge of the layout. Only resize the WebGL drawing buffer.
+      config.matchWebGLToCanvasSize = false;
+      const mobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) ||
+        (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      const pixelBudget = mobile ? 1280 * 720 : 1600 * 900;
+      const levels = mobile ? [0.75, 0.875, 1] : [0.8, 0.9, 1];
+      let level = levels.length - 1;
+      let instance, resizeTimer, sampleTimer;
+      let slow = 0, fast = 0, stableSince = 0;
+
+      function sizeGame() {
+        const w = canvas.clientWidth, h = canvas.clientHeight;
+        if (!w || !h) return;
+        const scale = Math.min(window.devicePixelRatio || 1, mobile ? 2 : 1.25,
+          Math.sqrt(pixelBudget / (w * h)));
+        // Avoid reducing small windows or low-resolution phones unnecessarily.
+        const floor = Math.min(scale, Math.sqrt(pixelBudget / (w * h)) * levels[0]);
+        const ratio = Math.max(floor, scale * levels[level]);
+        const width = Math.max(1, Math.round(w * ratio));
+        const height = Math.max(1, Math.round(h * ratio));
+        if (canvas.width !== width || canvas.height !== height) {
+          if (instance) instance.Module.setCanvasSize(width, height);
+          else {
+            canvas.width = width;
+            canvas.height = height;
+          }
+        }
+        fast = slow = 0;
+        stableSince = performance.now();
+      }
+
+      function queueResize() {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(sizeGame, 180);
+      }
+
+      function tuneResolution() {
+        if (document.hidden || performance.now() - stableSince < 4000) return;
+        const fps = instance.GetMetricsInfo().movingAverageFps;
+        if (!Number.isFinite(fps) || fps <= 0) return;
+        slow = fps < 52 ? slow + 1 : 0;
+        fast = fps >= 58 ? fast + 1 : 0;
+        if (slow >= 3 && level > 0) level--;
+        else if (fast >= 12 && level < levels.length - 1) level++;
+        else return;
+        sizeGame();
+      }
+
+      function startSizing(game) {
+        instance = game;
+        sizeGame();
+        window.addEventListener("resize", queueResize);
+        document.addEventListener("fullscreenchange", queueResize);
+        document.addEventListener("visibilitychange", queueResize);
+        sampleTimer = setInterval(tuneResolution, 1000);
+        const previousQuit = game.Module.onQuit;
+        game.Module.onQuit = function () {
+          clearInterval(sampleTimer);
+          clearTimeout(resizeTimer);
+          window.removeEventListener("resize", queueResize);
+          document.removeEventListener("fullscreenchange", queueResize);
+          document.removeEventListener("visibilitychange", queueResize);
+          if (previousQuit) previousQuit.apply(this, arguments);
+        };
+      }
+
       var script = document.createElement("script");
       script.src = loaderUrl;
       script.onload = () => {
-        // roomPixelBudget: cap initial backing buffer on high-density screens
-        const roomPixelBudget = 1600 * 900;
-        config.devicePixelRatio = Math.min(window.devicePixelRatio || 1, 1.25,
-          Math.sqrt(roomPixelBudget / (window.innerWidth * window.innerHeight)));
+        sizeGame();
         createUnityInstance(canvas, config, (progress) => {
           progressBarFull.style.width = 100 * progress + "%";
         }).then((unityInstance) => {
           loadingBar.style.display = "none";
+          startSizing(unityInstance);
         }).catch((message) => {
           alert(message);
         });
